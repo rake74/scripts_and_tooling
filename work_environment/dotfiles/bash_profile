@@ -1,0 +1,106 @@
+# .bash_profile
+# shellcheck shell=bash
+
+# Get the aliases and functions
+if [ -f ~/.bashrc ]; then
+    . ~/.bashrc
+fi
+
+# User specific environment and startup programs
+export HISTTIMEFORMAT="%F %T "
+export HISTSIZE=1000000000
+
+export EDITOR='vim'
+alias vi=vim
+
+scriptlets=(
+  bash_strings.sh        # setup func to print Bash string manipulation cheat sheet.
+  check_lost_gui_apps.sh # setup func to report on AWOL gui sessions (WSL shenanigans).
+  cred_mgmt.sh           # setup funcs to load/unload cred env vars.
+  dnf_vars.sh            # setup func to set vars as dnf/yum use them.
+  repo.sh                # setup repo func to move CWD to repo.
+  sc-filter.sh           # setup sc func to filter shellcheck output
+  ssh_agenter.sh         # setup ssh-agent.
+  venv.sh                # setup venv management function.
+)
+for scriptlet in "${scriptlets[@]}" ; do
+  [ -e ~/bin/"${scriptlet}" ] && source ~/bin/"${scriptlet}"
+done
+unset scriptlets
+
+# Git status for prompt.
+git_branch() {
+  # Exit early if not in a git repository.
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return
+
+  local ref
+  ref=$(git symbolic-ref --quiet --short HEAD)
+
+  if [ -z "$ref" ]; then
+    # We are in a detached HEAD state.
+    # Try to find a tag that points exactly to this commit.
+    ref=$(git describe --tags --exact-match HEAD 2>/dev/null)
+    if [ -z "$ref" ]; then
+      # If no tag, use the short commit hash, wrapped in parens.
+      ref="($(git rev-parse --short HEAD))"
+    fi
+  fi
+
+  # Detecting a dirty working tree.
+  local DIRT dirty=()
+  if ! git diff --quiet --ignore-submodules 2>/dev/null || ! git diff --cached --quiet --ignore-submodules 2>/dev/null; then
+    dirty+=('\033[31mchanges\033[33m')
+  fi
+  if [ -n "$(git ls-files --others --exclude-standard 2>/dev/null)" ]; then
+    dirty+=('\033[91mnew_files\033[33m')
+  fi
+  (( ${#dirty[@]} > 0 )) && DIRT=" ${dirty[*]}" || DIRT=''
+
+  echo -e "\n\033[33m[ $ref${DIRT} ]\033[00m"
+}
+# ... With tweak if running in WSL
+__locale_info=$(sed -nE '/^PRETTY_NAME/s/.*"(.*)".*/\1/p' /etc/os-release)
+case "$(uname -r)" in
+  *Microsoft*|*microsoft* ) PS1="\[\033[32m\]\u\[\033[00m\]@\[\033[93m\]\h \[\033[94m\](WSL) \[\033[32m\]\w\[\033[00m\]\$(git_branch)\n\$ " ;;
+  *                       ) PS1="\[\033[32m\]\u\[\033[00m\]@\[\033[93m\]\h \[\033[32m\]\w\[\033[00m\]\$(git_branch)\n\$ " ;;
+esac
+
+# Ensure glow uses column width
+alias glow="glow --width \$(tput cols)"
+
+# Handy funcs
+alias cls='reset ; clear'
+alias urldecode='python3 -c "import sys, urllib.parse as ul; print(ul.unquote_plus(sys.argv[1]))"'
+alias urlencode='python3 -c "import sys, urllib.parse as ul; print (ul.quote_plus(sys.argv[1]))"'
+bareconf() { grep  -vE '^[[:space:]]*(#.*)*$' "$@" ; }
+dateutc() {
+  local tz="${1:-UTC}"
+  TZ="$tz" date '+%b %e %H:%M:%S %Y %z %Z'
+}
+dates() {
+  local -A name_tz=(
+    [Oregon]='America/Los_Angeles'
+    [Virgina]='America/New_York'
+    [UTC]='UTC'
+    [Ireland]='Europe/Dublin'
+    [Germany]='Europe/Berlin'
+    [Egypt]='Africa/Cairo'
+    [India]='Asia/Kolkata'
+    [China]='Asia/Shanghai'
+    [Japan]='Asia/Tokyo'
+  )
+  for name in "${!name_tz[@]}" ; do
+    echo "${name}: $(dateutc "${name_tz[$name]}")"
+  done | sort -k5,5n -k2,2M -k3,3n -Vk4,4 | column -t -o' '
+}
+
+# Added by `rbenv init` on Tue Apr  7 10:01:41 AM PDT 2026
+eval "$(~/.rbenv/bin/rbenv init - --no-rehash bash)"
+rbenv global 3.4.9
+
+# Add env var to check with this file was last sourced
+bash_profile_last_sourced=$(date +'%F %T')
+echo "$bash_profile_last_sourced" > /dev/null
+
+# Report on any AWOL gui sessions
+check_lost_gui_apps

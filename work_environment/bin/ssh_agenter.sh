@@ -1,10 +1,11 @@
-#!/bin/bash
-
-# This script starts ssh-agent if not running, saves its environment variables,
-# and dynamically loads all private keys that the ssh client would use.
-
-# It is designed to be sourced in shell startup files like .bashrc or .bash_profile
-# Example: source ~/bin/ssh_agenter.sh
+# shellcheck shell=bash
+## Ensures ssh-agent running saving vars for reuse in other sessions.
+##
+## This script starts ssh-agent if not running, saves its environment variables,
+## and dynamically loads all private keys that the ssh client would use, thus
+## enabling other shell instances to share usage of the ssh-agent.
+##
+## Intended to be sourced in shell startup scripts (written for Bash).
 
 ssh_agenter() {
   local sess_file
@@ -36,7 +37,7 @@ ssh_agenter() {
 
   # Clean up existing agent processes and files
   ssh_agenter_cleanup() {
-    [ -n "${message}" ] && ssh_agenter_verbose "$@ - cleaning up processes and files"
+    [ -n "${message}" ] && ssh_agenter_verbose "${message} - cleaning up processes and files"
     # Kill any ssh-agent processes running for the current user
     killall -s9 ssh-agent --user "$(id --user --name)" 2> /dev/null
     rm -f "$sess_sock" "$sess_file"
@@ -122,11 +123,6 @@ ssh_agenter() {
 
   ssh_agenter_funcs_cleanup
 
-  # Export the variables for the current shell to use
-  #echo "SSH_AGENT_PID=$SSH_AGENT_PID"
-  #echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK"
-  #echo "export SSH_AGENT_PID"
-  #echo "export SSH_AUTH_SOCK"
 }
 
 ssh_agenter

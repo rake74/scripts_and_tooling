@@ -8,9 +8,28 @@
 BASE_URL=https://releases.hashicorp.com/terraform
 BIN_DIR=${BIN_DIR:-~/bin}
 BIN_STORE=${BIN_STORE:-~/.terraform.versions} # use real tfswitch's dir
-NUM_VERS_SHOW=${NUM_VERS_SHOW:-4}
+NUM_VERS_SHOW=${NUM_VERS_SHOW:-10}
 USE_CACHE=${USE_CACHE:-false}
+ONLY_FULL_VERS=${ONLY_FULL_VERS:-true}
 DEBUG=${DEBUG:-false}
+
+myname=$(basenae $0)
+readonly myname
+
+usage() {
+  cat <<EO_USAGE
+
+Usage: $myname [OPTIONS]
+
+Manage terraform version, downloading when necessary.
+Uses ${BASE_URL} to identify versions available to download.
+
+OPTIONS:
+#TODO LATER - ARGUMENT PARSING NOT YET IMPLEMENTED EITHER.
+EO_USAGE
+  exit 0
+}
+  
 
 debug() { $DEBUG || return ; echo -e "$@" | sed 's/^/DEBUG: /g' ; }
 
@@ -123,11 +142,12 @@ else
 
   VERS_UPSTREAM=(
     $(
-      wget $BASE_URL -qO- 2> /dev/null \
-      | grep 'href.*/terraform/[0-9]\+\.[0-9]\+\.[0-9]\+"' \
-      | cut -d"'" -f2 \
-      | cut -d'"' -f2 \
-      | cut -d / -f3 \
+      wget -qO- "$BASE_URL" 2> /dev/null \
+      | sed -n '
+        /href.*\/terraform\/[0-9]\+\.[0-9]\+\.[0-9]\+/!d 
+        s/ *<[^>]\+> *//g
+        s/^terraform_//p
+        ' \
       | sort -rV
     )
   )

@@ -116,6 +116,7 @@ brsh = "!f() { \
   git fetch --all --prune > /dev/null 2>&1; \
   main=$(git symbolic-ref --quiet refs/remotes/origin/HEAD | sed 's|.*/||'); \
   main=${main:-main}; \
+  echo \"Main branch: ${main}\"; \
   raw=$( \
     git for-each-ref --format='%(refname)' refs/heads refs/remotes/origin | while read branch; do \
       if echo \"$branch\" | grep -q -E 'HEAD|/${main}$' ; then continue; fi; \
@@ -190,4 +191,6 @@ squash = "!f() { \
   ff = only
 
 [safe]
-	directory = *
+  directory = *
+[log]
+	date = local

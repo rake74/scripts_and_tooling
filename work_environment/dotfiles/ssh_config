@@ -1,0 +1,13 @@
+# CanonicalDomains TBD
+CanonicalizeHostname yes
+GSSAPIAuthentication no
+HashKnownHosts       no
+LogLevel             INFO
+Protocol             2
+ServerAliveInterval  15
+UpdateHostKeys       yes
+
+# Trusted hosts/domains
+Host *
+  ForwardAgent yes
+  User TBD
